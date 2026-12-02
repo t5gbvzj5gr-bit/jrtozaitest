@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>JR東西線 運転ゲーム v2.0</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070a;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#game{position:fixed;inset:0;background:#05070a}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.ui{position:absolute;inset:0;pointer-events:none}
+button{pointer-events:auto;border:0;color:#fff;font-weight:800;touch-action:manipulation}
+.top{position:absolute;left:14px;right:14px;top:max(10px,env(safe-area-inset-top));height:72px;display:flex;gap:8px;align-items:stretch}
+.panel{background:#111820d9;border:1px solid #53616d;border-radius:10px;box-shadow:0 4px 16px #0008;backdrop-filter:blur(5px)}
+.info{padding:7px 11px;min-width:145px}
+.info .small{font-size:11px;color:#aeb9c2}.info b{font-size:17px}
+.center{flex:1;text-align:center;padding:7px 10px;min-width:190px}
+.center .station{font-size:20px;font-weight:900}.center .sub{font-size:11px;color:#c9d3d9}
+.topbtn{width:84px;background:#17232c;border:1px solid #596773;border-radius:10px;font-size:12px}
+#pause{font-size:18px}
+.side{position:absolute;top:95px;bottom:18px;width:92px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.left{left:12px}.right{right:12px}
+.lever{height:52px;border-radius:8px;background:#dfe4e7;color:#34404a;font-size:18px;border:2px solid #8f9aa2;box-shadow:0 3px 7px #0008}
+.lever.active{background:#6d7780;color:#fff;outline:3px solid #fff8}
+.brake{background:#eee8df;color:#3d3832}.brake.active{background:#b7aea2;color:#111;outline:3px solid #fff8}
+.eb{background:#6d1720;color:#fff;border-color:#b85a63;height:48px}
+.middle{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(410px,42vw);min-width:260px}
+.speedbox{background:#081015dd;border:2px solid #4a5962;border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;box-shadow:0 4px 15px #0009}
+.speed{font-size:40px;font-weight:900;font-family:ui-monospace,monospace}.unit{font-size:13px;color:#aab8c1}
+.limit{font-size:30px;color:#ffd86e;font-weight:900;font-family:ui-monospace,monospace}
+.bar{height:7px;background:#26323a;border-radius:9px;overflow:hidden;margin-top:4px}.fill{height:100%;width:0;background:#64d2ff}
+.dist{margin-top:7px;background:#0e171ddd;border-radius:8px;padding:6px;text-align:center;font-size:13px}
+.bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:7px;white-space:nowrap}
+.horn{background:#28343d;border:1px solid #697780;border-radius:9px;padding:12px 16px}
+.start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0c7e58;border:2px solid #55e1ae;border-radius:14px;padding:16px 30px;font-size:18px;box-shadow:0 8px 30px #000b}
+.hidden{display:none!important}
+.status{position:absolute;right:112px;bottom:18px;background:#111820d9;border:1px solid #53616d;border-radius:9px;padding:8px 11px;font-size:12px;text-align:right}
+@media(max-width:700px){
+ .start{padding:18px 34px;font-size:20px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ body:before{content:"スマホを横向きにすると遊びやすいで 🚃";position:absolute;z-index:20;inset:0;background:#080b0e;color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800}
+}
+</style>
+</head>
+<body>
+<div id="game"><canvas id="view"></canvas></div>
+<div class="ui">
+  <div class="top">
+    <div class="panel info"><div class="small">現在時刻</div><b id="clock">07:01:00</b><div class="small">到着目標　<span id="target">07:03:00</span></div></div>
+    <div class="panel center"><div class="station" id="station">大阪城北詰</div><div class="sub">停車駅　　<span id="stopnum">1</span> / 8　　<span id="punct">定時</span></div></div>
+    <button class="topbtn" id="viewBtn">視点<br>前方</button>
+    <button class="topbtn" id="pause">Ⅱ</button>
+    <button class="topbtn" id="startTop">▶<br>運転</button>
+  </div>
+
+  <div class="side left" id="powerCol">
+    <button class="lever" data-p="1">P1</button>
+    <button class="lever" data-p="2">P2</button>
+    <button class="lever" data-p="3">P3</button>
+    <button class="lever" data-p="4">P4</button>
+    <button class="lever" data-p="5">P5</button>
+  </div>
+
+  <div class="side right" id="brakeCol">
+    <button class="lever brake" data-b="1">B1</button>
+    <button class="lever brake" data-b="2">B2</button>
+    <button class="lever brake" data-b="3">B3</button>
+    <button class="lever brake" data-b="4">B4</button>
+    <button class="lever brake" data-b="5">B5</button>
+    <button class="lever brake" data-b="6">B6</button>
+    <button class="lever brake" data-b="7">B7</button>
+    <button class="lever eb" data-b="8">EB<br>非常</button>
+  </div>
+
+  <div class="middle">
+    <div class="speedbox">
+      <div><div class="speed"><span id="speed">0</span><span class="unit"> km/h</span></div><div class="bar"><div class="fill" id="fill"></div></div></div>
+      <div><div class="small" style="color:#aeb9c2">制限</div><div class="limit"><span id="limit">45</span></div><div class="small">信号 <span id="signal">進行</span></div></div>
+    </div>
+    <div class="dist">停車位置まで　<strong id="distance">1,200 m</strong></div>
+  </div>
+
+  <div class="bottom">
+    <button class="horn" id="weak">弱警笛</button>
+    <button class="horn" id="strong">強警笛</button>
+  </div>
+  <div class="status">マスコン <b id="ptext">N</b>　ブレーキ <b id="btext">解除</b></div>
+  <button class="start" id="start">▶ 運転開始</button>
+</div>
+
+<script>
+const c=document.getElementById("view"),ctx=c.getContext("2d");
+const stations=["京橋","大阪城北詰","大阪天満宮","北新地","新福島","海老江","御幣島","加島","尼崎"];
+const dist=[1200,1100,1400,1200,1100,1300,1700,2200];
+let W,H,dpr,run=false,paused=false,power=0,brake=0,speed=0,seg=0,progress=0,score=100,last=performance.now(),view=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener("resize",resize);resize();
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const horizon=H*.46;
+ // sky/tunnel
+ let g=ctx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,"#111c24");g.addColorStop(1,"#26343b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // tunnel opening
+ ctx.fillStyle="#15191b";ctx.beginPath();ctx.moveTo(0,horizon+20);ctx.lineTo(W*.18,horizon-65);ctx.quadraticCurveTo(W*.5,horizon-145,W*.82,horizon-65);ctx.lineTo(W,horizon+20);ctx.closePath();ctx.fill();
+ // tunnel walls
+ ctx.fillStyle="#282b2b";ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(W*.2,horizon-55);ctx.lineTo(W*.8,horizon-55);ctx.lineTo(W,horizon);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+ // central darkness
+ ctx.fillStyle="#06090a";ctx.beginPath();ctx.moveTo(W*.29,horizon-28);ctx.quadraticCurveTo(W*.5,horizon-78,W*.71,horizon-28);ctx.lineTo(W*.67,horizon+95);ctx.lineTo(W*.33,horizon+95);ctx.closePath();ctx.fill();
+ // platform hints
+ ctx.fillStyle="#777b78";ctx.fillRect(0,horizon+55,W*.27,6);ctx.fillRect(W*.73,horizon+55,W*.27,6);
+ ctx.fillStyle="#d8d2a5";ctx.fillRect(0,horizon+61,W*.27,5);ctx.fillRect(W*.73,horizon+61,W*.27,5);
+ // rails perspective
+ const y0=horizon+55,y1=H+10;
+ ctx.strokeStyle="#aeb5b8";ctx.lineWidth=5;
+ for(const x of [W*.46,W*.54]){ctx.beginPath();ctx.moveTo(W*.5+(x-W*.5)*.08,y0);ctx.lineTo(x,y1);ctx.stroke()}
+ // sleepers
+ for(let i=0;i<18;i++){let t=(i/18+.03+((progress*0.8)%1)/18)%1;let y=y0+(y1-y0)*Math.pow(t,1.8);let half=8+75*Math.pow(t,1.2);ctx.strokeStyle="#7e7166";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*.5-half,y);ctx.lineTo(W*.5+half,y);ctx.stroke()}
+ // tunnel ceiling ribs
+ for(let i=0;i<12;i++){let x=W*(i/11);ctx.strokeStyle="#555957";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,horizon-20);ctx.lineTo(x*.92+W*.04,horizon+5);ctx.stroke()}
+ // signal
+ ctx.fillStyle="#15191b";ctx.fillRect(W*.76,horizon-88,18,68);ctx.fillStyle=speed>currentLimit()?"#f15":"#3ee06f";ctx.beginPath();ctx.arc(W*.769,horizon-76,6,0,Math.PI*2);ctx.fill();
+ requestAnimationFrame(draw);
+}
+function currentLimit(){return progress>dist[seg]-450?35:75}
+function fmtClock(){let base=7*3600+1*60+Math.floor(elapsed);let h=Math.floor(base/3600)%24,m=Math.floor(base/60)%60,s=base%60;return [h,m,s].map((x,i)=>String(x).padStart(2,"0")).join(":")}
+let elapsed=0;
+function ui(){
+ const d=Math.max(0,dist[seg]-progress);document.getElementById("speed").textContent=Math.round(speed);
+ document.getElementById("limit").textContent=currentLimit();
+ document.getElementById("distance").textContent=d>=1000?(d/1000).toFixed(1)+" km":Math.round(d)+" m";
+ document.getElementById("station").textContent=stations[seg+1]||"尼崎";
+ document.getElementById("stopnum").textContent=seg+1;
+ document.getElementById("clock").textContent=fmtClock();
+ document.getElementById("target").textContent="07:03:00";
+ document.getElementById("ptext").textContent=power?`P${power}`:"N";
+ document.getElementById("btext").textContent=brake===8?"EB":brake?`B${brake}`:"解除";
+ document.getElementById("signal").textContent=speed>currentLimit()?"注意":"進行";
+ document.getElementById("fill").style.width=Math.min(100,speed/120*100)+"%";
+ document.getElementById("punct").textContent=score>85?"定時":score>65?"やや遅れ":"遅れ";
+}
+function selectPower(n){power=n;brake=0;document.querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("active",+x.dataset.p===n));document.querySelectorAll("[data-b]").forEach(x=>x.classList.remove("active"))}
+function selectBrake(n){brake=n;power=0;document.querySelectorAll("[data-b]").forEach(x=>x.classList.toggle("active",+x.dataset.b===n));document.querySelectorAll("[data-p]").forEach(x=>x.classList.remove("active"))}
+document.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>selectPower(+x.dataset.p));
+document.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>selectBrake(+x.dataset.b));
+const startBtn=document.getElementById("start");
+function startGame(e){
+  if(e){e.preventDefault();e.stopPropagation();}
+  if(run)return;
+  run=true;
+  startBtn.textContent="運転中 🚃";
+  startBtn.style.background="#555";
+  startBtn.style.borderColor="#aaa";
+  startBtn.disabled=true;
+  startBtn.classList.add("hidden");
+  document.getElementById("station").textContent=stations[1];
+  ui();
+}
+startBtn.addEventListener("click",startGame);
+startBtn.addEventListener("touchstart",startGame,{passive:false});
+document.getElementById("pause").onclick=()=>{paused=!paused;document.getElementById("pause").textContent=paused?"▶":"Ⅱ"};
+document.getElementById("startTop").addEventListener("click",startGame);
+document.getElementById("startTop").addEventListener("touchstart",startGame,{passive:false});
+document.getElementById("viewBtn").onclick=()=>{view=(view+1)%2};
+function beep(freq,dur){try{let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=freq;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);o.stop(a.currentTime+dur)}catch(e){}}
+document.getElementById("weak").onclick=()=>beep(520,.35);document.getElementById("strong").onclick=()=>{beep(700,.55);setTimeout(()=>beep(520,.45),160)};
+addEventListener("keydown",e=>{if(e.key>="1"&&e.key<="5")selectPower(+e.key);if(e.key==="0")selectPower(0);if(e.key.toLowerCase()==="b"){selectBrake(Math.min(7,brake+1))}if(e.key===" "){selectBrake(8)}});
+function tick(t){
+ let dt=Math.min(.08,(t-last)/1000);last=t;
+ if(run&&!paused){
+   const a=power*.82, dec=brake===8?6:brake*.72;
+   speed=Math.max(0,speed+(a-dec)*dt);
+   progress+=speed/3.6*dt;
+   elapsed+=dt;
+   if(speed>currentLimit()+3)score-=.025;
+   if(progress>=dist[seg]){
+     if(speed<5){progress=0;speed=0;seg++;if(seg>=dist.length){run=false;alert("尼崎到着！\\n運転評価: "+Math.max(0,Math.round(score))+"点");}}
+     else score-=.1;
+   }
+   ui();
+ }
+ requestAnimationFrame(tick);
+}
+selectPower(0);ui();requestAnimationFrame(tick);draw();
+</script>
+</body></html>
