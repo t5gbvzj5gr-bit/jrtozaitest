@@ -2,154 +2,256 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>JR東西線 Driver Simulator V3</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>JR東西線 Driver Simulator - Three.js</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07090b;color:#eee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button{font:inherit}
-#app{width:100vw;height:100dvh;display:flex;flex-direction:column;background:#111}
-#scene{position:relative;flex:1;min-height:0;background:#050607;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
-#hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.panel{background:rgba(8,12,15,.72);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:7px 10px;backdrop-filter:blur(5px);text-shadow:0 1px 2px #000}
-.big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-.small{font-size:11px;color:#c9d0d4}
-#center{position:absolute;top:54px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
-#signal{font-weight:800;font-size:16px}
-#station{font-size:13px;margin-top:3px}
-#cab{height:145px;background:linear-gradient(#191d20,#0d1012);border-top:2px solid #30363a;display:grid;grid-template-columns:92px 1fr 92px;gap:8px;padding:8px;z-index:5}
-.side{display:flex;flex-direction:column;gap:5px}
-.ctrl{flex:1;border:1px solid #596168;border-radius:6px;background:linear-gradient(#343b40,#181c1f);color:#f4f4f4;font-weight:800;font-size:13px;box-shadow:inset 0 1px #ffffff22}
-.ctrl.active{background:linear-gradient(#b9bfc2,#6e757a);color:#101214;box-shadow:0 0 0 2px #f0f0f044,inset 0 1px #fff}
-.ctrl:active{transform:translateY(1px)}
-#middle{position:relative;border:1px solid #4c555b;border-radius:7px;background:#090b0c;display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding:6px}
-.readout{background:#050606;border:1px solid #2d3337;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.readout b{font-size:24px;font-variant-numeric:tabular-nums}
-.readout span{font-size:9px;color:#9da5aa}
-#startOverlay{position:absolute;inset:0;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;z-index:10}
-#startCard{width:min(430px,88vw);background:#111518;border:1px solid #657078;border-radius:12px;padding:22px;box-shadow:0 12px 50px #000}
-#startCard h1{margin:0 0 8px;font-size:22px}
-#startCard p{margin:0 0 16px;color:#bfc6ca;font-size:13px;line-height:1.6}
-#start{width:100%;padding:14px;border:0;border-radius:8px;background:#e7ecef;color:#101214;font-weight:900;font-size:17px}
-#hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#aeb6bb;background:#0009;padding:4px 7px;border-radius:5px;pointer-events:none}
-@media(max-height:620px){#cab{height:118px}.big{font-size:20px}.ctrl{font-size:11px}}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050607;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff}
+body{touch-action:none}
+#game{position:fixed;inset:0}
+#view{position:absolute;inset:0}
+#hud{position:absolute;inset:0;pointer-events:none}
+.card{background:rgba(5,9,11,.62);border:1px solid rgba(255,255,255,.17);border-radius:7px;backdrop-filter:blur(5px);box-shadow:0 4px 20px #0007}
+#topLeft{position:absolute;top:10px;left:10px;padding:8px 11px;line-height:1.45;font-variant-numeric:tabular-nums}
+#topLeft .row{display:flex;gap:15px}
+.label{font-size:9px;color:#aeb7bb}.value{font-size:16px;font-weight:800}
+#topCenter{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center;padding:7px 18px;min-width:220px}
+#station{font-size:20px;font-weight:900}.sub{font-size:10px;color:#c1c8ca;margin-top:2px}
+#speedBox{position:absolute;left:10px;bottom:157px;width:160px;padding:8px 10px}
+#speed{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+#speed small{font-size:12px}
+#limit{font-size:13px;margin-top:5px}.bar{height:5px;background:#283035;border-radius:5px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#dfe7ea}
+#graph{display:block;width:140px;height:30px;margin-top:5px}
+#status{position:absolute;right:10px;bottom:157px;padding:8px 10px;text-align:right;min-width:125px}
+#status b{font-size:15px}.green{color:#bfe7c9}.yellow{color:#ffe39a}.red{color:#ffb1b1}
+#cab{position:absolute;left:0;right:0;bottom:0;height:145px;background:linear-gradient(#171b1e,#0b0e10);border-top:2px solid #353c40;display:grid;grid-template-columns:105px 1fr 105px;gap:8px;padding:8px;pointer-events:auto}
+.group{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.btn{border:1px solid #596269;border-radius:6px;background:linear-gradient(#3b4247,#171b1e);color:#fff;font-weight:900;font-size:12px;min-width:0;box-shadow:inset 0 1px #fff2}
+.btn.active{background:linear-gradient(#d6dde0,#7d858a);color:#0c0e10;box-shadow:0 0 0 2px #ffffff33}
+#power{grid-template-rows:repeat(3,1fr)}#brake{grid-template-rows:repeat(4,1fr)}
+#centerCab{border:1px solid #4d565b;border-radius:7px;background:#080a0b;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:6px}
+.read{border:1px solid #293034;border-radius:5px;background:#030404;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.read strong{font-size:20px;font-variant-numeric:tabular-nums}.read span{font-size:8px;color:#9da6aa;text-align:center}
+#horns{position:absolute;left:50%;bottom:153px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+.horn{border:1px solid #697278;background:#20262a;color:#fff;border-radius:5px;padding:7px 12px;font-size:10px;font-weight:800}
+#start{position:absolute;inset:0;background:rgba(0,0,0,.56);display:flex;align-items:center;justify-content:center;z-index:20}
+#start .box{width:min(430px,88vw);padding:24px;border-radius:12px;background:#11171a;border:1px solid #59636a;box-shadow:0 20px 80px #000}
+#start h1{font-size:21px;margin:0 0 8px}.desc{font-size:12px;color:#c2c8ca;line-height:1.65;margin-bottom:17px}
+#go{width:100%;padding:14px;border:0;border-radius:8px;background:#e8edf0;color:#101214;font-weight:900;font-size:17px}
+#fps{position:absolute;right:10px;top:8px;font-size:9px;color:#aab1b4}
+@media(max-height:620px){#cab{height:118px}#speedBox,#status{bottom:130px}#horns{bottom:126px}.value{font-size:14px}.station{font-size:17px}}
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="scene">
-    <canvas id="view"></canvas>
-    <div id="hud">
-      <div class="panel"><div class="small">速度</div><div class="big"><span id="speed">0</span> <span style="font-size:12px">km/h</span></div></div>
-      <div class="panel" style="text-align:right"><div class="small">制限速度</div><div class="big"><span id="limit">45</span> <span style="font-size:12px">km/h</span></div></div>
-    </div>
-    <div id="center">
-      <div class="panel"><div id="signal">信号：停止</div><div id="station">京橋</div></div>
-    </div>
-    <div id="hint">P1〜P5：加速　B1〜B7：制動　EB：非常　SPACE：警笛</div>
-    <div id="startOverlay">
-      <div id="startCard">
-        <h1>JR東西線 Driver Simulator</h1>
-        <p>京橋 → 尼崎。前面展望を主役にした運転シミュレーター試作版。<br>画面下の操作器でマスコン・ブレーキを操作します。</p>
-        <button id="start">運転開始</button>
-      </div>
-    </div>
+<div id="game"><div id="view"></div>
+<div id="hud">
+  <div id="topLeft" class="card">
+    <div class="row"><div><div class="label">現在時刻</div><div class="value" id="clock">--:--:--</div></div><div><div class="label">到着目標</div><div class="value" id="target">--:--:--</div></div></div>
+    <div style="margin-top:5px"><span class="label">停止位置まで </span><span class="value" id="remain">--</span> m</div>
   </div>
-  <div id="cab">
-    <div class="side" id="power"></div>
-    <div id="middle">
-      <div class="readout"><b id="speed2">0</b><span>速度 km/h</span></div>
-      <div class="readout"><b id="distance">--</b><span>次駅まで km</span></div>
-      <div class="readout"><b id="time">00:00</b><span>運転時間</span></div>
-    </div>
-    <div class="side" id="brake"></div>
-  </div>
+  <div id="topCenter" class="card"><div id="station">京橋</div><div class="sub"><span id="stop">停車 0秒</span>　<span id="door">ドア閉</span></div></div>
+  <div id="speedBox" class="card"><div class="label">速度</div><div id="speed">0<small> km/h</small></div><div id="limit">制限 45 km/h</div><div class="bar"><i id="speedBar"></i></div><canvas id="graph" width="280" height="60"></canvas></div>
+  <div id="status" class="card"><div class="label">信号 / ATS</div><b id="signal" class="green">進行</b><div class="sub" id="ats">ATS 待機</div></div>
+  <div id="fps">-- FPS</div>
 </div>
-<script>
-// Route model is an illustrative game model; it is not a certified replica of railway operating data.
-const stations=[
- ["京橋","大阪城北詰",1.3],["大阪城北詰","大阪天満宮",1.4],["大阪天満宮","北新地",1.4],
- ["北新地","新福島",1.2],["新福島","海老江",1.3],["海老江","御幣島",1.6],
- ["御幣島","加島",2.2],["加島","尼崎",2.5]
-];
-let running=false, power=0, brake=0, speed=0, elapsed=0, seg=0, dist=0, last=0, horn=false;
-const canvas=document.getElementById('view'), ctx=canvas.getContext('2d');
-function resize(){canvas.width=Math.floor(canvas.clientWidth*devicePixelRatio);canvas.height=Math.floor(canvas.clientHeight*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-addEventListener('resize',resize); resize();
+<div id="horns"><button class="horn" data-horn="elect">電子警笛</button><button class="horn" data-horn="air">空笛</button></div>
+<div id="cab">
+  <div id="power" class="group"></div>
+  <div id="centerCab">
+    <div class="read"><strong id="cabSpeed">0</strong><span>km/h</span></div>
+    <div class="read"><strong id="notch">N</strong><span>ノッチ</span></div>
+    <div class="read"><strong id="brake">解除</strong><span>ブレーキ</span></div>
+    <div class="read"><strong id="score">100</strong><span>スコア</span></div>
+  </div>
+  <div id="brake" class="group"></div>
+</div>
+<div id="start"><div class="box"><h1>JR東西線 Driver Simulator</h1><div class="desc">Three.jsによる3D前面展望。トンネル、線路、枕木、バラスト、照明、駅設備をリアル志向で描画します。横画面推奨。</div><button id="go">運転開始</button></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+import {EffectComposer} from "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/postprocessing/EffectComposer.js";
+import {RenderPass} from "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/postprocessing/RenderPass.js";
+import {UnrealBloomPass} from "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/postprocessing/UnrealBloomPass.js";
 
-function mk(label,fn){
- const b=document.createElement('button'); b.className='ctrl'; b.textContent=label;
- b.addEventListener('pointerdown',e=>{e.preventDefault();fn(true);b.classList.add('active')});
- const off=e=>{e.preventDefault();fn(false);b.classList.remove('active')};
- b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('pointerleave',off);
- return b;
-}
-document.getElementById('power').appendChild(mk('N',on=>{if(on){power=0;brake=0}}));
-for(let i=1;i<=5;i++) document.getElementById('power').appendChild(mk('P'+i,on=>{if(on){power=i; brake=0}}));
-for(let i=1;i<=7;i++) document.getElementById('brake').appendChild(mk('B'+i,on=>{if(on){brake=i;power=0}}));
-document.getElementById('brake').appendChild(mk('EB',on=>{if(on){brake=8;power=0}}));
+const T=THREE;
+const root=document.getElementById('view');
+const scene=new T.Scene();
+scene.background=new T.Color(0x06090b);
+scene.fog=new T.FogExp2(0x06090b,0.018);
 
-addEventListener('keydown',e=>{
- if(e.code==='Space'){horn=true;e.preventDefault()}
- if(e.key>='1'&&e.key<='5'){power=+e.key;brake=0}
- if(e.key>='6'&&e.key<='9'){brake=+e.key-5;power=0}
- if(e.key==='0'){brake=8;power=0}
-});
-addEventListener('keyup',e=>{if(e.code==='Space')horn=false});
+const camera=new T.PerspectiveCamera(65,1,.1,180);
+camera.position.set(0,2.2,2.4); camera.rotation.x=-0.035;
 
-document.getElementById('start').onclick=()=>{
- running=true; document.getElementById('startOverlay').style.display='none'; last=performance.now(); requestAnimationFrame(loop);
-};
+const renderer=new T.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=T.sRGBEncoding;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=0.9;
+root.appendChild(renderer.domElement);
 
-function currentLimit(){ return seg===7 ? 55 : (seg>=5 ? 60 : 45); }
-function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight;
- ctx.clearRect(0,0,w,h);
- // dark underground scene
- let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#10181b');g.addColorStop(.48,'#22292c');g.addColorStop(1,'#090b0c');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- // tunnel walls
- ctx.fillStyle='#15191b';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.22,0);ctx.lineTo(w*.40,h*.46);ctx.lineTo(w*.30,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
- ctx.beginPath();ctx.moveTo(w,0);ctx.lineTo(w*.78,0);ctx.lineTo(w*.60,h*.46);ctx.lineTo(w*.70,h);ctx.lineTo(w,h);ctx.closePath();ctx.fill();
- // tunnel ceiling lights
- for(let i=0;i<8;i++){let y=45+i*52;let x=w*.5;let spread=80+i*35;ctx.fillStyle='rgba(220,230,230,.18)';ctx.fillRect(x-spread,y,spread*2,3)}
- // rails / sleepers
- const horizon=h*.48, bottom=h+40;
- ctx.strokeStyle='#a5a9aa';ctx.lineWidth=3;
- for(const x of [-.12,.12]){ctx.beginPath();ctx.moveTo(w*.5+x*w,horizon);ctx.lineTo(w*.5+x*w*.48,bottom);ctx.stroke()}
- for(let i=0;i<18;i++){let t=i/18;let y=horizon+(bottom-horizon)*t*t;let half=20+Math.pow(t,1.4)*w*.43;ctx.strokeStyle='rgba(150,150,150,.38)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w/2-half,y);ctx.lineTo(w/2+half,y);ctx.stroke()}
- // center marker
- ctx.strokeStyle='#c5c8c9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.5,horizon);ctx.lineTo(w*.5,h*.92);ctx.stroke();
- // distance boards / station approach
- if(dist<0.8){ctx.fillStyle='#f1f1f1';ctx.fillRect(w*.68,h*.30,48,30);ctx.fillStyle='#111';ctx.font='bold 14px sans-serif';ctx.fillText('駅',w*.695,h*.322)}
- if(horn){ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';ctx.fillText('HORN',w/2-28, h*.18)}
- // speed warning
- if(speed>currentLimit()){ctx.fillStyle='#ffb3b3';ctx.font='bold 16px sans-serif';ctx.fillText('速度超過',w/2-34,h*.78)}
-}
-function update(dt){
- if(!running)return;
- elapsed+=dt;
- let accel=power*0.42 - brake*0.72;
- if(brake===8) accel=-4.8;
- speed += accel*dt;
- speed -= speed*0.0018*dt;
- speed=Math.max(0,Math.min(110,speed));
- const kmhToKms=.2777778;
- dist += speed*kmhToKms*dt/1000;
- if(dist>=stations[seg][2]){
-   dist=0; speed=Math.min(speed,18); seg++;
-   if(seg>=stations.length){seg=0; speed=0; running=false; document.getElementById('startOverlay').style.display='flex';}
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),0.42,0.6,0.84);
+composer.addPass(bloom);
+
+function noiseTexture(kind,size=128){
+ const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),d=x.createImageData(size,size);
+ for(let i=0;i<d.data.length;i+=4){
+   const n=Math.random()*255, v=kind==='concrete'?Math.min(255,n*.65+105):kind==='gravel'?n*.75+35:n;
+   d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;
  }
- document.getElementById('speed').textContent=Math.round(speed);
- document.getElementById('speed2').textContent=Math.round(speed);
- document.getElementById('limit').textContent=currentLimit();
- document.getElementById('distance').textContent=stations[seg][2].toFixed(1);
- document.getElementById('time').textContent=new Date(elapsed*1000).toISOString().substr(14,5);
- document.getElementById('station').textContent=stations[seg][1];
- document.getElementById('signal').textContent=speed<currentLimit()-5?'信号：進行':'信号：注意';
+ x.putImageData(d,0,0);const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(7,7);return tex;
 }
-function loop(t){let dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();if(running)requestAnimationFrame(loop)}
-draw();
+function normalFromCanvas(base){
+ const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createImageData(64,64);
+ for(let i=0;i<d.data.length;i+=4){let v=128+Math.random()*35;d.data[i]=128;d.data[i+1]=v;d.data[i+2]=255;d.data[i+3]=255}
+ x.putImageData(d,0,0);return new T.CanvasTexture(c);
+}
+function mat(color,rough=.8,metal=0,kind=null){
+ let m=new T.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+ if(kind){m.map=noiseTexture(kind);m.normalMap=normalFromCanvas(m.map);m.normalScale.set(.18,.18);m.roughnessMap=noiseTexture(kind)}
+ return m;
+}
+const railMat=mat(0x62676a,.28,.85), concreteMat=mat(0x5b6061,.92,.02,'concrete'), gravelMat=mat(0x3d3c39,1,.02,'gravel');
+const sleeperMat=mat(0x343331,.82,.02), yellowMat=mat(0xd2b629,.72,.05), whiteMat=mat(0xe7e7df,.55,.03);
+const darkMat=mat(0x161a1c,.9,.05), cableMat=mat(0x0b0c0d,.5,.25);
+
+scene.add(new T.HemisphereLight(0x5f6b74,0x050607,.34));
+const head=new T.SpotLight(0xfff5d8,2.4,42,Math.PI/5,.55,1);
+head.position.set(0,3.7,2);head.target.position.set(0,0,-35);scene.add(head,head.target);
+
+function box(x,y,z,sx,sy,sz,material){let m=new T.Mesh(new T.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);return m}
+function cyl(r,h,material){return new T.Mesh(new T.CylinderGeometry(r,r,h,8),material)}
+
+const track=new T.Group();scene.add(track);
+for(let i=0;i<2;i++){let x=i?0.78:-0.78;let rail=box(x,.15,-28,0.13,.18,90,railMat);track.add(rail)}
+for(let z=0;z>-88;z-=.65){track.add(box(0,.02,z,2.5,.13,.16,sleeperMat))}
+for(let i=0;i<140;i++){let m=box((Math.random()-.5)*3.7,-.08,-Math.random()*90, .07,.08,.07,gravelMat);m.rotation.y=Math.random()*Math.PI;track.add(m)}
+
+const tunnel=new T.Group();scene.add(tunnel);
+for(let z=0;z>-90;z-=10){
+ tunnel.add(box(-5,3.2,z,1,6.4,10,concreteMat),box(5,3.2,z,1,6.4,10,concreteMat),box(0,6.3,z,10,.8,10,concreteMat));
+}
+for(let z=-4;z>-88;z-=8){
+ const p=new T.PointLight(0xe9f2ff,1.35,12,2);p.position.set(0,5.7,z);scene.add(p);
+ const lamp=box(0,6.0,z,1.6,.07,.35,whiteMat);scene.add(lamp);
+}
+for(let z=-6;z>-88;z-=12){
+ let post=box(-3.7,2.1,z,.14,4.2,.14,darkMat);scene.add(post);
+ let post2=post.clone();post2.position.x=3.7;scene.add(post2);
+}
+for(let x of [-2.7,2.7]){let cable=box(x,4.7,-40,.06,.06,80,cableMat);scene.add(cable)}
+
+function stationSet(){
+ const g=new T.Group();
+ const floor=box(0,.02,-18,12,.12,38,concreteMat);g.add(floor);
+ for(let x of [-5.2,5.2]){let p=box(x,2.5,-18,.25,5,38,concreteMat);g.add(p)}
+ for(let z=-3;z>-35;z-=7){g.add(box(-4.3,.13,z,1.0,.05,.45,yellowMat),box(4.3,.13,z,1.0,.05,.45,yellowMat))}
+ for(let z=-2;z>-36;z-=6){g.add(box(-4.7,.16,z,.07,.04,6,whiteMat),box(4.7,.16,z,.07,.04,6,whiteMat))}
+ for(let z=-4;z>-35;z-=8){let lamp=box(0,5.8,z,5,.08,.18,whiteMat);g.add(lamp);let l=new T.PointLight(0xffffff,1.6,15,2);l.position.set(0,5.5,z);g.add(l)}
+ let sign=box(-3.8,3.8,-8,2.3,.75,.12,whiteMat);g.add(sign);
+ return g;
+}
+const station=stationSet();station.visible=false;scene.add(station);
+
+const pool=[];
+function pooledMarker(){
+ let m=box(0,.4,-60,.16,.8,.16,yellowMat);m.visible=false;scene.add(m);pool.push(m);return m;
+}
+for(let i=0;i<18;i++)pooledMarker();
+
+const route=[
+ {name:"京橋",dist:0.0,limit:45},
+ {name:"大阪城北詰",dist:1.3,limit:45},
+ {name:"大阪天満宮",dist:2.7,limit:45},
+ {name:"北新地",dist:4.1,limit:45},
+ {name:"新福島",dist:5.3,limit:45},
+ {name:"海老江",dist:6.6,limit:60},
+ {name:"御幣島",dist:8.2,limit:60},
+ {name:"加島",dist:10.4,limit:60},
+ {name:"尼崎",dist:12.9,limit:55}
+];
+
+let state={run:false,km:0,speed:0,power:0,brake:0,score:100,elapsed:0,last:performance.now(),stationIndex:0,stopped:0,door:false};
+const accel=[0,.5,1.0,1.6,2.2,3.0];
+const decel=[0,.35,.65,.95,1.3,1.7,2.2,2.8,4.8];
+function setPower(n){state.power=n;state.brake=0;document.getElementById('notch').textContent=n?'P'+n:'N';}
+function setBrake(n){state.brake=n;state.power=0;document.getElementById('brake').textContent=n?'B'+n:'解除';}
+function btn(label,fn){let b=document.createElement('button');b.className='btn';b.textContent=label;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();fn();b.classList.add('active')});
+ b.addEventListener('pointerup',()=>b.classList.remove('active'));b.addEventListener('pointercancel',()=>b.classList.remove('active'));return b}
+document.getElementById('power').append(btn('N',()=>setPower(0)));
+for(let i=1;i<=5;i++)document.getElementById('power').append(btn('P'+i,()=>setPower(i)));
+for(let i=1;i<=7;i++)document.getElementById('brake').append(btn('B'+i,()=>setBrake(i)));
+document.getElementById('brake').append(btn('EB',()=>setBrake(8)));
+document.querySelectorAll('.horn').forEach(b=>{b.addEventListener('pointerdown',()=>b.classList.add('active'));b.addEventListener('pointerup',()=>b.classList.remove('active'))});
+addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='5')setPower(+e.key);if(e.key==='n'||e.key==='N')setPower(0);if(e.key>='6'&&e.key<='9')setBrake(+e.key-5);if(e.key==='0')setBrake(8)});
+
+function resize(){renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);
+
+function currentLimit(){return route[state.stationIndex+1]?.limit||55}
+function targetDistance(){return Math.max(0,(route[state.stationIndex+1]?.dist||route[route.length-1].dist)-state.km)*1000}
+function clockString(sec){let base=6*3600+30*60+sec;let h=Math.floor(base/3600)%24,m=Math.floor(base%3600/60),s=Math.floor(base%60);return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+function updatePhysics(dt){
+ if(!state.run)return;
+ state.elapsed+=dt;
+ const grade=0.04*Math.sin(state.km*1.7);
+ let a=accel[state.power]-decel[state.brake];
+ if(state.brake===8)a=-4.8;
+ a-=grade;
+ state.speed=Math.max(0,Math.min(95,state.speed+a*dt));
+ state.speed*=Math.max(0,1-0.0009*dt);
+ state.km += state.speed*dt/3600;
+ const limit=currentLimit();
+ if(state.speed>limit+1){state.score=Math.max(0,state.score-(state.speed-limit)*dt*.7);document.getElementById('ats').textContent='ATS 作動！';setBrake(8)}
+ else document.getElementById('ats').textContent='ATS 待機';
+ if(targetDistance()<120 && state.speed<1.0 && state.power===0){state.stopped+=dt}
+ if(targetDistance()<2 && state.speed<.5){state.door=true}
+ if(targetDistance()>8)state.door=false;
+ if(targetDistance()<=0.5 && state.speed<1.0){
+   state.stationIndex=Math.min(route.length-2,state.stationIndex+1);
+   state.km=route[state.stationIndex].dist;
+   state.speed=0;state.stopped=0;state.door=false;
+ }
+}
+function updateCamera(t){
+ const v=state.speed/60;
+ camera.fov=65+Math.min(9,v*9);
+ const shake=(v*v)*0.025;
+ camera.position.x=Math.sin(t*8.5)*shake;
+ camera.position.y=2.2+Math.sin(t*13)*shake*.35;
+ camera.rotation.z=Math.sin(t*7.2)*shake*.018;
+ camera.rotation.x=-.035+Math.sin(t*6)*shake*.06;
+ camera.updateProjectionMatrix();
+}
+function updateUI(){
+ const kmh=Math.round(state.speed),limit=currentLimit();
+ document.getElementById('speed').innerHTML=`${kmh}<small> km/h</small>`;
+ document.getElementById('cabSpeed').textContent=kmh;
+ document.getElementById('limit').textContent=`制限 ${limit} km/h`;
+ document.getElementById('speedBar').style.width=Math.min(100,kmh/limit*100)+'%';
+ document.getElementById('remain').textContent=Math.max(0,Math.round(targetDistance()));
+ document.getElementById('station').textContent=route[state.stationIndex+1]?.name||'尼崎';
+ document.getElementById('stop').textContent=`停車 ${Math.floor(state.stopped)}秒`;
+ document.getElementById('door').textContent=state.door?'ドア開':'ドア閉';
+ document.getElementById('score').textContent=Math.round(state.score);
+ document.getElementById('clock').textContent=clockString(state.elapsed);
+ document.getElementById('target').textContent=clockString(state.elapsed+targetDistance()/Math.max(18,state.speed)*3.6);
+ const sig=document.getElementById('signal');sig.textContent=state.speed>limit?'速度超過':'進行';sig.className=state.speed>limit?'red':'green';
+}
+let graphCtx=document.getElementById('graph').getContext('2d'),hist=[];
+function drawGraph(){hist.push(state.speed);if(hist.length>90)hist.shift();graphCtx.clearRect(0,0,280,60);graphCtx.strokeStyle='#9ea9ad';graphCtx.beginPath();hist.forEach((v,i)=>{let x=i*280/89,y=58-Math.min(58,v)/100*58;i?graphCtx.lineTo(x,y):graphCtx.moveTo(x,y)});graphCtx.stroke()}
+let frames=0,lastF=performance.now();
+function loop(t){
+ let dt=Math.min(.05,(t-state.last)/1000);state.last=t;
+ updatePhysics(dt);updateCamera(t/1000);updateUI();drawGraph();
+ frames++;if(t-lastF>1000){document.getElementById('fps').textContent=Math.round(frames*1000/(t-lastF))+' FPS';frames=0;lastF=t}
+ composer.render();requestAnimationFrame(loop);
+}
+document.getElementById('go').onclick=()=>{state.run=true;document.getElementById('start').style.display='none';state.last=performance.now();};
+loop(performance.now());
 </script>
 </body>
 </html>
