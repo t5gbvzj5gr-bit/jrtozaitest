@@ -67,6 +67,7 @@ canvas{display:block;width:100%;height:100%}
   </div>
 </div>
 <script>
+// Route model is an illustrative game model; it is not a certified replica of railway operating data.
 const stations=[
  ["京橋","大阪城北詰",1.3],["大阪城北詰","大阪天満宮",1.4],["大阪天満宮","北新地",1.4],
  ["北新地","新福島",1.2],["新福島","海老江",1.3],["海老江","御幣島",1.6],
@@ -84,6 +85,7 @@ function mk(label,fn){
  b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('pointerleave',off);
  return b;
 }
+document.getElementById('power').appendChild(mk('N',on=>{if(on){power=0;brake=0}}));
 for(let i=1;i<=5;i++) document.getElementById('power').appendChild(mk('P'+i,on=>{if(on){power=i; brake=0}}));
 for(let i=1;i<=7;i++) document.getElementById('brake').appendChild(mk('B'+i,on=>{if(on){brake=i;power=0}}));
 document.getElementById('brake').appendChild(mk('EB',on=>{if(on){brake=8;power=0}}));
